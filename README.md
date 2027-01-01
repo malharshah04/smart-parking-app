@@ -82,10 +82,68 @@ Open http://localhost:3000.
 
 The Firestore rules are for a demo. Before real use, limit bookings and profiles to the signed-in user.
 
-| Firestore collection | What it holds |
+### Schema
+
+You don't create these by hand. They appear when someone signs up or books. The parking locations are in the code, not the database.
+
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : makes
+    USERS {
+        string uid PK
+        string name
+        string email
+        string phone
+        string vehiclePlate
+    }
+    BOOKINGS {
+        string id PK
+        string userId
+        string parkingId
+        string parkingName
+        string slotId
+        string type "now or prebook"
+        string startTime
+        number duration "hours"
+        number cost
+        string status "active, completed or cancelled"
+    }
+```
+
+### Where each value goes
+
+In the Firebase console, open **Project settings > General > Your apps**. Copy each value into `.env.local`, in the main project folder:
+
+| In Firebase | In `.env.local` |
 | :-- | :-- |
-| `users` | Name, email, phone and vehicle number |
-| `bookings` | Location, slot, time, cost and status |
+| `apiKey` | `NEXT_PUBLIC_FIREBASE_API_KEY` |
+| `authDomain` | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` |
+| `projectId` | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` |
+| `storageBucket` | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` |
+| `messagingSenderId` | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` |
+| `appId` | `NEXT_PUBLIC_FIREBASE_APP_ID` |
+| The address at the top of the Realtime Database page | `NEXT_PUBLIC_FIREBASE_DATABASE_URL` |
+
+Restart `pnpm dev` after you change this file.
+
+### Realtime Database rules
+
+Paste this into **Realtime Database > Rules**. It lets the app read slots and lets the sensor write only its own slot:
+
+```json
+{
+  "rules": {
+    "parking": {
+      ".read": true,
+      "p022": {
+        "A1": { ".write": true }
+      }
+    }
+  }
+}
+```
+
+The sensor doesn't sign in, so anyone who knows the address could change that one slot. That is fine for a demo, but not for real use.
 
 ## Set up the sensor (optional)
 
