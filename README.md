@@ -59,6 +59,12 @@ Installed in one step from `package.json`.
 
 The ESP32 code uses `WiFi.h` and `HTTPClient.h`, which come with the ESP32 board package.
 
+## Before you run it
+
+- **Use Node.js 24 or newer.**
+- **The demo needs no keys.** Firebase is only for real accounts and the sensor.
+- **Publish the new Firebase rules** before you connect it: `firestore.rules` and `database.rules.json`, as shown in [Set up the database](#set-up-the-database). Do this again if you used the first version.
+
 ## Start the project
 
 You need [Node.js 24 or newer](https://nodejs.org).
