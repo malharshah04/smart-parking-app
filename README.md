@@ -1,118 +1,90 @@
-# Smart Parking App
+# Park: Smart Parking App
 
-Find a parking spot in Mumbai on a live map, see which slots are free, and book one now or for later. An ESP32 board with a distance sensor reports whether a real slot is occupied, and the app updates on its own.
+Find a free bay in Mumbai and drive into it. The whole screen is a car park seen from above: drag your car into an empty bay, choose how long you stay, and take the ticket. An ESP32 board with a distance sensor can watch a real bay, and the app updates by itself.
 
 ## Features
 
-- Map of 100 parking locations across Mumbai
-- Slot grid with live status for the slot that has a sensor
-- Park now, or book ahead for a date and time
-- Sign up and sign in with email
-- Booking history and a profile with your vehicle number
+- **Drag to park.** Your car steers as you drag it. You can also tap a bay, or use the keyboard.
+- **100 car parks** with up to four floors each, search, and a street map.
+- **Now or later.** Arrive within the next 47 hours and stay from 1 to 12 hours.
+- **Tickets** that count down, and that you can end or cancel.
+- **One real bay.** Bay A1 at Bandra-Kurla Complex shows the live sensor. It checks your car in when it arrives and ends the ticket when it leaves.
+- **Works without any setup.** With no keys, the app runs as a demo and saves in your browser.
+
+Only bay A1 can be real. Every other parked car, and every price, is sample data, and the app says so.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     S[HC-SR04 distance sensor] --> E[ESP32 board]
-    E -->|WiFi| R[(Firebase Realtime Database)]
-    R -->|live slot status| A[Next.js app]
-    U[Driver] --> A
+    E -->|WiFi| R[(Realtime Database)]
+    R -->|live bay| A[Next.js app]
+    U[Driver drags a car into a bay] --> A
     A -->|sign in| F[Firebase Authentication]
-    A <-->|bookings and profiles| D[(Cloud Firestore)]
+    A <-->|tickets and held hours| D[(Cloud Firestore)]
+    A -.->|no keys: demo| B[Browser storage]
 ```
 
-### Booking a slot
+### Booking a bay
 
 ```mermaid
 sequenceDiagram
     actor Driver
     participant App
     participant Firestore
-    Driver->>App: Pick a location on the map
-    App->>Firestore: Ask which slots are booked
-    Firestore-->>App: Active bookings
-    Driver->>App: Choose a slot and time
-    App->>Firestore: Save the booking
-    App-->>Driver: Show the confirmation
+    App->>Firestore: Which bays are held in these hours?
+    Firestore-->>App: Held bays
+    Driver->>App: Drags the car into a free bay
+    App->>Firestore: Save the ticket and one hold for each hour
+    alt Nobody has it
+        Firestore-->>App: Saved
+        App-->>Driver: Prints the ticket
+    else Someone was faster
+        Firestore-->>App: Refused
+        App-->>Driver: Pick another bay
+    end
 ```
 
 ## Libraries
 
-Everything is listed in `package.json` and installed in one step.
+Installed in one step from `package.json`.
 
 | Library | Used for |
 | :-- | :-- |
-| Next.js 14, React 18 | The web app |
+| Next.js 16, React 19 | The web app |
 | TypeScript | Typed code |
-| Firebase | Sign-in, bookings and live slot data |
-| Leaflet, React Leaflet | The map |
-| Tailwind CSS | Styling |
-| React Hook Form, Zod | Forms and checks |
-| date-fns, sonner, lucide-react | Dates, notifications and icons |
+| Firebase 13 | Sign-in, tickets and the live bay |
+| Leaflet | The street map |
 
 The ESP32 code uses `WiFi.h` and `HTTPClient.h`, which come with the ESP32 board package.
 
 ## Start the project
 
-You need [Node.js 18 or newer](https://nodejs.org) and pnpm (`npm install -g pnpm`).
+You need [Node.js 24 or newer](https://nodejs.org).
 
 ```bash
 git clone https://github.com/malharshah04/smart-parking-app.git
 cd smart-parking-app
-pnpm install
-cp .env.local.example .env.local
+npm install
+npm run dev
 ```
 
-Set up the database below, fill in `.env.local`, then run:
-
-```bash
-pnpm dev
-```
-
-Open http://localhost:3000.
+Open http://localhost:3000. The demo works straight away. To use real accounts and the sensor, set up Firebase.
 
 ## Set up the database
 
 1. Create a project in the [Firebase console](https://console.firebase.google.com).
-2. Open **Authentication** and turn on **Email/Password**.
-3. Create a **Firestore Database** and paste the contents of `firestore.rules` into its **Rules** tab.
-4. Create a **Realtime Database**. The app reads the sensor's slot at `parking/p022/A1`.
-5. In **Project settings**, add a web app and copy its values into `.env.local`.
+2. Open **Authentication > Sign-in method** and turn on **Email/Password**.
+3. Create a **Firestore Database**. Open its **Rules** tab, paste everything from `firestore.rules` and press **Publish**.
+4. Create a **Realtime Database**. Open its **Rules** tab, paste everything from `database.rules.json` and press **Publish**.
+5. Copy the example settings file:
 
-The Firestore rules are for a demo. Before real use, limit bookings and profiles to the signed-in user.
+   ```bash
+   cp .env.local.example .env.local
+   ```
 
-### Schema
-
-You don't create these by hand. They appear when someone signs up or books. The parking locations are in the code, not the database.
-
-```mermaid
-erDiagram
-    USERS ||--o{ BOOKINGS : makes
-    USERS {
-        string uid PK
-        string name
-        string email
-        string phone
-        string vehiclePlate
-    }
-    BOOKINGS {
-        string id PK
-        string userId
-        string parkingId
-        string parkingName
-        string slotId
-        string type "now or prebook"
-        string startTime
-        number duration "hours"
-        number cost
-        string status "active, completed or cancelled"
-    }
-```
-
-### Where each value goes
-
-In the Firebase console, open **Project settings > General > Your apps**. Copy each value into `.env.local`, in the main project folder:
+6. Open **Project settings > General > Your apps**, add a web app and copy each value:
 
 | In Firebase | In `.env.local` |
 | :-- | :-- |
@@ -124,26 +96,48 @@ In the Firebase console, open **Project settings > General > Your apps**. Copy e
 | `appId` | `NEXT_PUBLIC_FIREBASE_APP_ID` |
 | The address at the top of the Realtime Database page | `NEXT_PUBLIC_FIREBASE_DATABASE_URL` |
 
-Restart `pnpm dev` after you change this file.
+Restart `npm run dev` after you change this file. It is in `.gitignore`, so it is never uploaded.
 
-### Realtime Database rules
+If you used the first version of this app, publish the new rules from step 3. The old ones let anyone read and change every booking.
 
-Paste this into **Realtime Database > Rules**. It lets the app read slots and lets the sensor write only its own slot:
+### Schema
 
-```json
-{
-  "rules": {
-    "parking": {
-      ".read": true,
-      "p022": {
-        "A1": { ".write": true }
-      }
+You don't create these by hand. They appear when someone signs up or books.
+
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : makes
+    BOOKINGS ||--|{ HOLDS : "one per hour"
+    USERS {
+        string uid PK
+        string name
+        string email
+        string vehiclePlate
     }
-  }
-}
+    BOOKINGS {
+        string id PK
+        string userId
+        string parkingId
+        string parkingName
+        string slotId
+        number hour "hours since 1970"
+        number duration "hours"
+        number cost
+        string plate
+        string status "active, completed or cancelled"
+        boolean arrived
+    }
+    HOLDS {
+        string id PK "car park, bay and hour"
+        string parkingId
+        string slotId
+        number hour
+        string userId
+        string bookingId
+    }
 ```
 
-The sensor doesn't sign in, so anyone who knows the address could change that one slot. That is fine for a demo, but not for real use.
+The rules let people see only their own tickets and number plate. Everyone can see which bays are held. A hold can be made only once, so the same bay can't be booked twice.
 
 ## Set up the sensor (optional)
 
@@ -153,16 +147,20 @@ The sensor doesn't sign in, so anyone who knows the address could change that on
 
 A reading under 15 cm counts as occupied.
 
-## Project structure
+The sensor doesn't sign in, so anyone who knows the address could change that one bay. The rules limit it to `OCCUPIED` or `FREE` and a short distance. That is fine for a demo, but not for a real car park.
 
-```
-app/          Pages: map, sign in, history, profile
-components/   Map, slot grid, booking windows
-context/      Sign-in state
-hooks/        Firebase reads and live updates
-lib/          Firebase setup and parking locations
-scripts/      Sensor code and a sample data script
-```
+## Change it
+
+| To do this | Change this |
+| :-- | :-- |
+| Add a car park or change a price | `lib/places.ts` |
+| Choose which bay has the sensor | `REAL` in `lib/bays.ts`, `SLOT_PATH` in the `.ino` file, and the path in `database.rules.json` |
+| Change the floor or the cars | `components/Floor.tsx`, `components/Car.tsx` |
+| Change colours | The `:root` line in `app/globals.css` |
+
+## Credits
+
+Street map by [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, shown with Leaflet. Fonts: Big Shoulders Stencil and Barlow, under the SIL Open Font License.
 
 ---
 

@@ -1,9 +1,9 @@
-import type { ParkingSite } from "@/types";
+import type { Lot } from "./types";
 
 // 100 real Mumbai commercial complexes, malls, theatres, stations, markets
-// Coordinates verified from real-life locations across Mumbai
+// Names and positions are real places. The number of bays and the prices are samples.
 
-export const MUMBAI_PARKING_SITES: ParkingSite[] = [
+export const LOTS: Lot[] = [
   // ── South Mumbai ──────────────────────────────────────────────────────────
   { id: "p001", name: "Phoenix Palladium Parking", address: "Senapati Bapat Marg, Lower Parel", latitude: 18.9949, longitude: 72.8258, totalSlots: 450, hourlyRate: 60, amenities: ["WiFi", "Security", "EV Charging"] },
   { id: "p002", name: "Palladium Mall Lower Parel", address: "High Street Phoenix, Lower Parel", latitude: 18.9944, longitude: 72.8263, totalSlots: 380, hourlyRate: 60, amenities: ["Security", "CCTV"] },
@@ -146,12 +146,3 @@ export const MUMBAI_PARKING_SITES: ParkingSite[] = [
   { id: "p099", name: "Poisar Depot Kandivali", address: "Poisar, Kandivali West", latitude: 19.2193, longitude: 72.8503, totalSlots: 120, hourlyRate: 20, amenities: ["CCTV", "Security"] },
   { id: "p100", name: "Dahisar Check Naka Parking", address: "Dahisar East, Mumbai", latitude: 19.2520, longitude: 72.8736, totalSlots: 150, hourlyRate: 15, amenities: ["Security", "24x7"] },
 ];
-
-// Generate random available slot count for each site (simulates live data)
-export function getRandomAvailability(totalSlots: number): number {
-  // Weighted random: more likely to have moderate availability
-  const rand = Math.random();
-  if (rand < 0.15) return Math.floor(Math.random() * (totalSlots * 0.1));        // almost full
-  if (rand < 0.45) return Math.floor(totalSlots * 0.2 + Math.random() * totalSlots * 0.3); // moderate
-  return Math.floor(totalSlots * 0.5 + Math.random() * totalSlots * 0.5);        // plenty
-}

@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "parking": {
+      ".read": true,
+      "p022": {
+        "A1": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['status', 'distance'])",
+          "status": { ".validate": "newData.val() == 'OCCUPIED' || newData.val() == 'FREE'" },
+          "distance": { ".validate": "newData.isString() && newData.val().length < 12" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

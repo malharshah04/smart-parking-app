@@ -1,42 +1,43 @@
-// firestore.rules
-// Deploy with: firebase deploy --only firestore:rules
-
 rules_version = '2';
+// Paste this into Firestore Database > Rules, then press Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function me() { return request.auth != null ? request.auth.uid : ''; }
 
-    // ── Development mode: allow all reads/writes ─────────────────────────────
-    // WARNING: Switch to production rules before going live!
-    //
-    // match /{document=**} {
-    //   allow read, write: if true;
-    // }
+    // Your name and number plate. Only you can see or change them.
+    match /users/{id} {
+      allow read: if me() == id;
+      allow create, update: if me() == id
+        && request.resource.data.keys().hasOnly(['name', 'email', 'vehiclePlate', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.vehiclePlate is string && request.resource.data.vehiclePlate.size() <= 14;
+    }
 
-    // ── Production rules ────────────────────────────────────────────────────
+    // Your tickets. Only you can see them. Afterwards you can only end one or check in.
+    match /bookings/{id} {
+      allow read: if me() != '' && resource.data.userId == me();
+      allow create: if me() != '' && request.resource.data.userId == me()
+        && request.resource.data.keys().hasOnly(['userId', 'parkingId', 'parkingName', 'slotId', 'hour', 'duration', 'cost', 'plate', 'status', 'createdAt'])
+        && request.resource.data.status == 'active'
+        && request.resource.data.hour is int
+        && request.resource.data.hour * 3600000 > request.time.toMillis() - 3600000
+        && request.resource.data.duration is int && request.resource.data.duration >= 1 && request.resource.data.duration <= 12
+        && request.resource.data.cost is int && request.resource.data.cost >= 0;
+      allow update: if me() != '' && resource.data.userId == me() && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'arrived'])
+        && request.resource.data.status in ['active', 'completed', 'cancelled'];
+    }
 
-    // Parking sites: public read, admin write only
-    match /parkingSites/{siteId} {
+    // One document per bay per hour, so everyone can see what is taken. It holds an account id, never a name or plate.
+    // A document can be made only once, which is what stops two people booking the same bay.
+    match /holds/{id} {
       allow read: if true;
-      allow write: if false; // Set to request.auth.token.admin == true for admin writes
-    }
-
-    // Parking slots: public read (ESP32 updates via Admin SDK)
-    match /parkingSlots/{slotId} {
-      allow read: if true;
-      allow write: if false; // ESP32 writes via Firebase Admin SDK (server-side)
-    }
-
-    // Bookings: users can read/write their own
-    match /bookings/{bookingId} {
-      allow read: if true; // For demo; restrict to: request.auth.uid == resource.data.userId
-      allow create: if true; // For demo; restrict to: request.auth != null
-      allow update: if true; // For demo
-      allow delete: if false;
-    }
-
-    // User profiles
-    match /users/{userId} {
-      allow read, write: if true; // For demo; restrict to: request.auth.uid == userId
+      allow create: if me() != '' && request.resource.data.userId == me()
+        && request.resource.data.keys().hasOnly(['parkingId', 'slotId', 'hour', 'userId', 'bookingId'])
+        && request.resource.data.hour is int
+        && id == request.resource.data.parkingId + '_' + request.resource.data.slotId + '_' + string(request.resource.data.hour)
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.userId == me();
+      allow delete: if me() != '' && resource.data.userId == me();
     }
   }
 }
