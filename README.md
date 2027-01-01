@@ -160,6 +160,8 @@ The sensor doesn't sign in, so anyone who knows the address could change that on
 
 ## Credits
 
+**Designed and built by [Malhar Shah](https://github.com/malharshah04).**
+
 Street map by [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, shown with Leaflet. Fonts: Big Shoulders Stencil and Barlow, under the SIL Open Font License.
 
 ---
