@@ -58,8 +58,8 @@ The ESP32 code uses `WiFi.h` and `HTTPClient.h`, which come with the ESP32 board
 You need [Node.js 18 or newer](https://nodejs.org) and pnpm (`npm install -g pnpm`).
 
 ```bash
-git clone https://github.com/malharshah04/smart-parking.git
-cd smart-parking
+git clone https://github.com/malharshah04/smart-parking-app.git
+cd smart-parking-app
 pnpm install
 cp .env.local.example .env.local
 ```
