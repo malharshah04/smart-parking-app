@@ -1,242 +1,111 @@
-# 🚗 Smart Parking App
+# Smart Parking App
 
-A real-time parking discovery and booking application built with **Next.js 14**, **Firebase Firestore**, and **React Leaflet**. ESP32 IoT sensors push live slot availability to the UI instantly.
+Find a parking spot in Mumbai on a live map, see which slots are free, and book one now or for later. An ESP32 board with a distance sensor reports whether a real slot is occupied, and the app updates on its own.
 
-![Tech Stack](https://img.shields.io/badge/Next.js-14.2-black?logo=next.js)
-![Firebase](https://img.shields.io/badge/Firebase-Firestore-orange?logo=firebase)
-![Leaflet](https://img.shields.io/badge/Leaflet-1.9-green?logo=leaflet)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.5-blue?logo=typescript)
+## Features
 
----
+- Map of 100 parking locations across Mumbai
+- Slot grid with live status for the slot that has a sensor
+- Park now, or book ahead for a date and time
+- Sign up and sign in with email
+- Booking history and a profile with your vehicle number
 
-## ✨ Features
+## How it works
 
-- 🗺️ **Interactive Map** – OpenStreetMap with color-coded parking markers
-- ⚡ **Real-time Updates** – ESP32 sensors → Firebase → UI with `onSnapshot`
-- 🅿️ **Visual Slot Grid** – See exact slot layout with live occupancy
-- 📅 **Park Now & Pre-book** – Immediate or scheduled parking
-- 📋 **Booking History** – With expandable detail cards
-- 👤 **Profile Management** – Editable user & vehicle info
-- 📱 **Mobile-first** – Google Maps / Uber-style bottom sheets
+```mermaid
+flowchart LR
+    S[HC-SR04 distance sensor] --> E[ESP32 board]
+    E -->|WiFi| R[(Firebase Realtime Database)]
+    R -->|live slot status| A[Next.js app]
+    U[Driver] --> A
+    A -->|sign in| F[Firebase Authentication]
+    A <-->|bookings and profiles| D[(Cloud Firestore)]
+```
 
----
+### Booking a slot
 
-## 🚀 Quick Start
+```mermaid
+sequenceDiagram
+    actor Driver
+    participant App
+    participant Firestore
+    Driver->>App: Pick a location on the map
+    App->>Firestore: Ask which slots are booked
+    Firestore-->>App: Active bookings
+    Driver->>App: Choose a slot and time
+    App->>Firestore: Save the booking
+    App-->>Driver: Show the confirmation
+```
 
-### 1. Prerequisites
+## Libraries
 
-- Node.js 18+ → https://nodejs.org
-- pnpm → `npm install -g pnpm`
-- Firebase project → https://console.firebase.google.com
+Everything is listed in `package.json` and installed in one step.
 
-### 2. Clone & Install
+| Library | Used for |
+| :-- | :-- |
+| Next.js 14, React 18 | The web app |
+| TypeScript | Typed code |
+| Firebase | Sign-in, bookings and live slot data |
+| Leaflet, React Leaflet | The map |
+| Tailwind CSS | Styling |
+| React Hook Form, Zod | Forms and checks |
+| date-fns, sonner, lucide-react | Dates, notifications and icons |
+
+The ESP32 code uses `WiFi.h` and `HTTPClient.h`, which come with the ESP32 board package.
+
+## Start the project
+
+You need [Node.js 18 or newer](https://nodejs.org) and pnpm (`npm install -g pnpm`).
 
 ```bash
-git clone https://github.com/your-username/smart-parking-app.git
-cd smart-parking-app
-
+git clone https://github.com/malharshah04/smart-parking.git
+cd smart-parking
 pnpm install
-```
-
-### 3. Firebase Setup
-
-**a) Create Firebase Project**
-1. Go to https://console.firebase.google.com
-2. Create project → Enable Firestore Database
-3. Go to Project Settings → General → Your Apps → Add Web App
-4. Copy the config values
-
-**b) Set Firestore Rules (Dev mode)**
-
-In Firebase Console → Firestore → Rules, paste:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
-    }
-  }
-}
-```
-
-### 4. Environment Variables
-
-```bash
 cp .env.local.example .env.local
 ```
 
-Edit `.env.local` with your Firebase config:
-
-```env
-NEXT_PUBLIC_FIREBASE_API_KEY="AIzaSy..."
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="your-project.firebaseapp.com"
-NEXT_PUBLIC_FIREBASE_PROJECT_ID="your-project"
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="your-project.firebasestorage.app"
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="000000000000"
-NEXT_PUBLIC_FIREBASE_APP_ID="1:000:web:xxx"
-```
-
-### 5. Initialize Sample Data
-
-```bash
-# Install firebase-admin for the script
-pnpm add -D firebase-admin
-
-# Download your service account key from Firebase Console
-# Project Settings → Service Accounts → Generate new private key
-# Save as scripts/serviceAccountKey.json
-
-node scripts/initFirebaseData.js
-```
-
-This creates:
-- 3 parking sites in Mumbai
-- 18-30 slots per site with random initial occupancy
-
-### 6. Run
+Set up the database below, fill in `.env.local`, then run:
 
 ```bash
 pnpm dev
-# → http://localhost:3000
+```
+
+Open http://localhost:3000.
+
+## Set up the database
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. Open **Authentication** and turn on **Email/Password**.
+3. Create a **Firestore Database** and paste the contents of `firestore.rules` into its **Rules** tab.
+4. Create a **Realtime Database**. The app reads the sensor's slot at `parking/p022/A1`.
+5. In **Project settings**, add a web app and copy its values into `.env.local`.
+
+The Firestore rules are for a demo. Before real use, limit bookings and profiles to the signed-in user.
+
+| Firestore collection | What it holds |
+| :-- | :-- |
+| `users` | Name, email, phone and vehicle number |
+| `bookings` | Location, slot, time, cost and status |
+
+## Set up the sensor (optional)
+
+1. Wire the HC-SR04: TRIG to GPIO 4, ECHO to GPIO 18. Connect an LED to GPIO 19. The ECHO pin gives 5 V, so use a voltage divider to bring it down to 3.3 V.
+2. In `scripts/esp32_sensor`, copy `secrets.example.h` to `secrets.h` and fill in your WiFi and Firebase details.
+3. Open `esp32_sensor.ino` in the Arduino IDE, choose your ESP32 board and upload.
+
+A reading under 15 cm counts as occupied.
+
+## Project structure
+
+```
+app/          Pages: map, sign in, history, profile
+components/   Map, slot grid, booking windows
+context/      Sign-in state
+hooks/        Firebase reads and live updates
+lib/          Firebase setup and parking locations
+scripts/      Sensor code and a sample data script
 ```
 
 ---
 
-## 📁 Project Structure
-
-```
-smart-parking-app/
-├── app/
-│   ├── layout.tsx          # Root layout + Leaflet CSS
-│   ├── page.tsx            # Map home page
-│   ├── globals.css         # Global styles
-│   ├── history/
-│   │   └── page.tsx        # Booking history
-│   └── profile/
-│       └── page.tsx        # User profile
-├── components/
-│   ├── ParkingMap.tsx      # Leaflet map + markers
-│   ├── SearchBar.tsx       # Floating search + locate me
-│   ├── ParkingBottomSheet.tsx  # Slide-up parking card
-│   ├── SlotGrid.tsx        # Interactive slot layout
-│   ├── BookingModal.tsx    # 3-step booking flow
-│   └── Navbar.tsx          # Bottom navigation
-├── hooks/
-│   └── useFirestore.ts     # All Firebase queries & real-time hooks
-├── lib/
-│   ├── firebase.ts         # Firebase initialization
-│   └── utils.ts            # Helper functions
-├── types/
-│   └── index.ts            # TypeScript types
-├── scripts/
-│   ├── initFirebaseData.js # Seed Firebase with sample data
-│   └── esp32_sensor.ino    # Arduino firmware for ESP32
-├── .env.local.example      # Environment template
-├── firestore.rules         # Firebase security rules
-└── package.json
-```
-
----
-
-## 🔌 ESP32 Integration
-
-1. Open `scripts/esp32_sensor.ino` in Arduino IDE
-2. Install libraries: `ArduinoJson` via Library Manager
-3. Fill in your WiFi credentials and Firebase API key
-4. Wire HC-SR04 sensor: TRIG → GPIO5, ECHO → GPIO18
-5. Flash to ESP32 → it auto-pushes slot status every 3 seconds
-
-**Data flow:**
-```
-HC-SR04 Sensor
-     ↓
-  ESP32 (WiFi)
-     ↓ HTTPS PATCH
-Firebase Firestore
-     ↓ onSnapshot
-  Next.js Web App
-     ↓
-  UI updates live
-```
-
----
-
-## 🛠️ Available Scripts
-
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start development server |
-| `pnpm build` | Build for production |
-| `pnpm start` | Start production server |
-| `pnpm lint` | Run ESLint |
-| `node scripts/initFirebaseData.js` | Seed Firebase |
-
----
-
-## 🚢 Deployment
-
-### Vercel (Recommended)
-
-```bash
-pnpm add -g vercel
-vercel
-# Follow prompts, add env vars in Vercel dashboard
-```
-
-### Self-hosted
-
-```bash
-pnpm build
-pnpm start
-# Runs on port 3000
-```
-
-### Docker
-
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY . .
-RUN npm install -g pnpm && pnpm install && pnpm build
-EXPOSE 3000
-CMD ["pnpm", "start"]
-```
-
----
-
-## 🗃️ Firestore Collections
-
-| Collection | Description |
-|-----------|-------------|
-| `parkingSites` | Parking locations with coordinates |
-| `parkingSlots` | Per-slot occupancy (updated by ESP32) |
-| `bookings` | User booking records |
-
----
-
-## 🔧 Troubleshooting
-
-**Map not loading?**
-- Ensure `leaflet/dist/leaflet.css` is imported in `layout.tsx`
-- Check browser console for CSP errors
-
-**Firebase permission denied?**
-- Set Firestore rules to allow read/write (dev mode)
-- Verify `.env.local` has correct values with `NEXT_PUBLIC_` prefix
-
-**Markers not showing?**
-- Run `node scripts/initFirebaseData.js` to seed parking sites
-- Check Firestore console to confirm data exists
-
-**ESP32 not sending data?**
-- Verify WiFi credentials in `.ino` file
-- Check Serial Monitor at 115200 baud for error messages
-- Ensure Firebase API key is correct
-
----
-
-## 📄 License
-
-MIT
+<p align="center">Made with love ❤️ by <a href="https://github.com/malharshah04">Malhar Shah</a></p>

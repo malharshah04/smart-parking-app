@@ -13,11 +13,9 @@
 #define LED_PIN   19
 
 // ── WiFi ──────────────────────────────────────────────────────────────────────
-#define WIFI_SSID     "REMOVED"
-#define WIFI_PASSWORD "REMOVED"
+#include "secrets.h"   // WiFi and Firebase details: copy secrets.example.h to secrets.h
 
 // ── Firebase REST base ────────────────────────────────────────────────────────
-#define FIREBASE_HOST "https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app"
 #define SLOT_PATH     "/parking/p022/A1"
 
 // ── Detection threshold ───────────────────────────────────────────────────────

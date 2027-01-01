@@ -27,7 +27,7 @@ try {
   app = initializeApp({ credential: cert(serviceAccount) });
 } catch {
   // Fallback to emulator / default credentials
-  app = initializeApp({ projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "spark-6a409" });
+  app = initializeApp({ projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "your-project" });
 }
 
 const db = getFirestore(app);

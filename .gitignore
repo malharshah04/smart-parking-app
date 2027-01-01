@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.local.example
+scripts/serviceAccountKey.json
+
+scripts/esp32_sensor/secrets.h
+
+.vercel
+.DS_Store
+Thumbs.db
